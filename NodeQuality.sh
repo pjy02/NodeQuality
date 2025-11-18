@@ -82,7 +82,7 @@ function _green_bold() {
 
 function pre_init(){
     mkdir -p "$work_dir"
-    cd $work_dir
+    cd "$work_dir"
     work_dir="$(pwd)"
 }
 
@@ -106,12 +106,12 @@ function clear_mount(){
 }
 
 function load_bench_os(){
-    cd $work_dir
+    cd "$work_dir"
     rm -rf BenchOs
 
-    curl "-L#o" BenchOs.tar.gz $bench_os_url
-    tar -xzf BenchOs.tar.gz     
-    cd $work_dir/BenchOs
+    curl -L --progress-bar -o BenchOs.tar.gz "$bench_os_url"
+    tar -xzf BenchOs.tar.gz
+    cd "$work_dir"/BenchOs
 
     mount -t proc /proc proc/
     mount --bind /sys sys/
@@ -182,12 +182,13 @@ function upload_result(){
 }
 
 function post_cleanup(){
+    local exit_code="${1:-0}"
     chroot_run umount -R /dev &> /dev/null
     clear_mount
 
     post_check_mount
 
-    rm -rf $work_dir/BenchOs
+    rm -rf "$work_dir"/BenchOs
 
     if [[ "$work_dir" == *"nodequality"* ]]; then
         rm -rf "${work_dir}"/
@@ -196,13 +197,13 @@ function post_cleanup(){
         exit 1
     fi
 
-    exit 1
+    exit "$exit_code"
 }
 
 function sig_cleanup(){
     trap '' INT TERM SIGHUP EXIT
     _red "Cleaning, please wait a moment."
-    post_cleanup
+    post_cleanup 1
 }
 
 function post_check_mount(){
@@ -277,7 +278,7 @@ function main(){
 
     upload_result
     _green_bold 'Clean Up after Installation'
-    post_cleanup
+    post_cleanup 0
 }
 
 main
